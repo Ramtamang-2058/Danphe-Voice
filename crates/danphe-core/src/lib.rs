@@ -13,8 +13,8 @@ pub mod turn;
 pub mod vad;
 
 pub use audio::{
-    AudioBuffer, AudioFormat, PIPELINE_SAMPLE_RATE, downmix_to_mono, linear_to_db, peak, rms,
-    rms_dbfs,
+    AudioBuffer, AudioFormat, LinearResampler, PIPELINE_SAMPLE_RATE, downmix_to_mono, linear_to_db,
+    peak, rms, rms_dbfs,
 };
 pub use cancel::{CancelToken, Cancelled};
 pub use controller::{

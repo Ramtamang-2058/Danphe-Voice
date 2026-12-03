@@ -1,6 +1,7 @@
 # Danphe Voice configuration.
-# Every provider below is OpenAI-compatible and can point at a local server.
-# No OpenAI account is required.
+# The default providers are deterministic mocks so the app runs without any
+# network services or model downloads. Uncomment a provider block to use a
+# local OpenAI-compatible server, whisper.cpp, or Piper.
 
 [agent]
 name = "Danphe Front Desk"
@@ -10,57 +11,66 @@ Answer in one or two short spoken sentences. Confirm names, times, and
 appointments before ending the call. If you cannot help, offer to take a
 message. Never mention that you are an AI unless asked directly.
 """
-sample_rate = 16000
-frame_ms = 20
-max_reply_sentences = 2
+max_history_messages = 20
+temperature = 0.2
+max_tokens = 160
 
 [full_duplex]
-enabled = true
+voice_threshold = 0.012
+vad_silence_ms = 700
+denoise_enabled = true
+noise_gate_snr_db = 6.0
+echo_cancellation_enabled = true
+echo_filter_ms = 32
+echo_delay_ms = 0
+barge_in_enabled = true
 barge_in_ms = 500
+barge_in_words = 3
+double_start_window_ms = 350
 backchannel_max_ms = 250
-min_utterance_ms = 250
-end_silence_ms = 700
-max_utterance_ms = 15000
-pre_roll_ms = 300
+min_utterance_ms = 300
 
 [audio]
 input_device = "default"
 output_device = "default"
-aec_enabled = true
-aec_filter_ms = 64
-aec_delay_ms = 40
-noise_gate_db = -45.0
-highpass_hz = 80.0
+sample_rate = 16000
+frame_ms = 20
+pre_roll_ms = 300
+max_utterance_ms = 20000
+playback_volume = 1.0
 
 [stt]
-provider = "openai"
-base_url = "http://127.0.0.1:8080/v1"
-api_key = ""
-model = "whisper-1"
-language = "en"
-timeout_ms = 15000
+provider = "mock"
+# provider = "openai_compatible"  # faster-whisper-server, vLLM, etc.
+# base_url = "http://127.0.0.1:8000/v1"
+# api_key = ""
+# model = "whisper-1"
+# timeout_secs = 15
+#
+# provider = "whisper_cpp"
+# base_url = "http://127.0.0.1:8080"
+# language = "en"
+# timeout_secs = 15
 
 [llm]
-provider = "openai_compatible"
-base_url = "http://127.0.0.1:11434/v1"
-api_key = ""
-model = "llama3.1:8b"
-temperature = 0.4
-max_tokens = 160
-timeout_ms = 30000
+provider = "mock"
+# provider = "openai_compatible"  # Ollama, llama.cpp server, vLLM, etc.
+# base_url = "http://127.0.0.1:11434/v1"
+# api_key = ""
+# model = "qwen2.5:7b"
+# timeout_secs = 30
 
 [tts]
-provider = "openai"
-base_url = "http://127.0.0.1:8001/v1"
-api_key = ""
-model = "tts-1"
-voice = "alloy"
-timeout_ms = 20000
-# For a local command-based engine (for example Piper), use:
-# provider = "command"
+provider = "mock"
+# provider = "openai_compatible"  # openedai-speech, local Piper wrapper, etc.
+# base_url = "http://127.0.0.1:8001/v1"
+# api_key = ""
+# model = "tts-1"
+# voice = "alloy"
+# timeout_secs = 20
+#
+# provider = "command"  # local Piper
 # program = "piper"
 # args = ["--model", "/models/en_US-lessac-medium.onnx", "--output_file", "{output}"]
 # feed_stdin = true
-program = ""
-args = []
-feed_stdin = true
+# timeout_secs = 20

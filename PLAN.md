@@ -122,12 +122,12 @@ Non-goals for the first prototype:
 - [x] Unit tests for request/response shaping and mocks (14 provider tests passing)
 
 ### M4 — `danphe-cli`: real-time application
-- [ ] TOML config loading and validation
-- [ ] cpal capture/playback engine with always-on capture
-- [ ] Reference signal routed into AEC from playback callback
-- [ ] Utterance segmentation and turn worker with cancellation
-- [ ] `danphe devices`, `danphe selftest`, `danphe run`
-- [ ] Mock mode runs without hardware/network
+- [x] TOML config loading and validation
+- [x] cpal capture/playback engine with always-on capture
+- [x] Reference signal routed into AEC from playback callback
+- [x] Utterance segmentation and turn worker with cancellation
+- [x] `danphe devices`, `danphe selftest`, `danphe run`
+- [x] Mock providers need no network; `selftest` needs no hardware
 
 ### M5 — Documentation, verification, and first release
 - [ ] `README.md` with local-stack quickstart (Whisper + Ollama + Piper)
@@ -157,11 +157,11 @@ cargo run -p danphe-cli -- selftest
 
 Acceptance criteria:
 
-- [ ] Selftest simulates user speech during agent playback and reports barge-in.
-- [ ] Selftest proves short backchannels do **not** interrupt.
-- [ ] Selftest proves stale turns are discarded by generation checks.
-- [ ] `danphe devices` lists audio devices on a machine with ALSA/PulseAudio.
-- [ ] `danphe run --mock` starts, stays listening, and shuts down cleanly.
+- [x] Selftest simulates user speech during agent playback and reports barge-in.
+- [x] Selftest proves short backchannels do **not** interrupt.
+- [x] Selftest proves stale turns are discarded by generation checks.
+- [x] `danphe devices` lists audio devices on a machine with ALSA/PulseAudio.
+- [x] `danphe run --mock` starts, stays listening, and shuts down cleanly.
 
 ---
 
@@ -172,8 +172,8 @@ Acceptance criteria:
 | 1 | Plan and repository hygiene | `551d372` | complete |
 | 2 | Core audio/DSP | `17ecddb` | complete |
 | 3 | Full-duplex controller | `985c492` | complete |
-| 4 | Providers | `pending` | complete (hash lands in next commit) |
-| 5 | CLI app | `pending` | in progress |
+| 4 | Providers | `471fec1` | complete |
+| 5 | CLI app | `pending` | complete (hash lands in next commit) |
 | 6 | Docs and verification | `pending` | pending |
 
 ---
