@@ -155,16 +155,22 @@ impl AudioEngine {
 
 pub fn list_devices() -> Result<Vec<DeviceInfo>, AudioError> {
     let host = cpal::default_host();
-    let default_input = host.default_input_device().map(|device| device.to_string());
-    let default_output = host
-        .default_output_device()
-        .map(|device| device.to_string());
+    let default_input = host.default_input_device();
+    let default_output = host.default_output_device();
+    let default_input_name = default_input.as_ref().map(ToString::to_string);
+    let default_output_name = default_output.as_ref().map(ToString::to_string);
     let mut devices = Vec::new();
     for device in host.devices()? {
         let name = device.to_string();
         devices.push(DeviceInfo {
-            default_input: default_input.as_deref() == Some(name.as_str()),
-            default_output: default_output.as_deref() == Some(name.as_str()),
+            default_input: default_input
+                .as_ref()
+                .is_some_and(|default| default == &device)
+                || default_input_name.as_deref() == Some(name.as_str()),
+            default_output: default_output
+                .as_ref()
+                .is_some_and(|default| default == &device)
+                || default_output_name.as_deref() == Some(name.as_str()),
             input: device.supports_input(),
             output: device.supports_output(),
             name,

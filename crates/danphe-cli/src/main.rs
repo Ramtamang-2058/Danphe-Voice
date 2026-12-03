@@ -118,12 +118,17 @@ fn list_audio_devices() -> Result<()> {
             (false, true) => "output",
             (false, false) => "none",
         };
-        let default = if device.default_input {
-            " (default input)"
-        } else if device.default_output {
-            " (default output)"
+        let mut defaults = Vec::new();
+        if device.default_input {
+            defaults.push("default input");
+        }
+        if device.default_output {
+            defaults.push("default output");
+        }
+        let default = if defaults.is_empty() {
+            String::new()
         } else {
-            ""
+            format!(" ({})", defaults.join(", "))
         };
         println!("{:<40} {:<8}{}", device.name, directions, default);
     }
