@@ -102,11 +102,11 @@ Non-goals for the first prototype:
 - [x] Add workspace skeleton and CI (`cargo check` passing)
 
 ### M1 — `danphe-core`: audio and DSP primitives
-- [ ] `AudioBuffer`, `AudioFormat`, fixed-rate 16 kHz pipeline types
-- [ ] Streaming linear resampler with tests
-- [ ] `EchoCanceller` trait + NLMS baseline + tests
-- [ ] `Denoiser` trait + adaptive gate/high-pass + tests
-- [ ] `VoiceActivityDetector` trait + adaptive energy VAD + tests
+- [x] `AudioBuffer`, `AudioFormat`, fixed-rate 16 kHz pipeline types
+- [x] Streaming linear resampler with tests
+- [x] `EchoCanceller` trait + NLMS baseline + tests
+- [x] `Denoiser` trait + adaptive gate/high-pass + tests
+- [x] `VoiceActivityDetector` trait + adaptive energy VAD + tests (21 core tests passing)
 
 ### M2 — `danphe-core`: full-duplex controller
 - [ ] Turn generations, cancellation token, playback command types
@@ -169,9 +169,9 @@ Acceptance criteria:
 
 | # | Scope | Commit | Status |
 | --- | --- | --- | --- |
-| 1 | Plan and repository hygiene | `pending` | in progress |
-| 2 | Core audio/DSP | `pending` | pending |
-| 3 | Full-duplex controller | `pending` | pending |
+| 1 | Plan and repository hygiene | `551d372` | complete |
+| 2 | Core audio/DSP | `pending` | complete (hash lands in next commit) |
+| 3 | Full-duplex controller | `pending` | in progress |
 | 4 | Providers | `pending` | pending |
 | 5 | CLI app | `pending` | pending |
 | 6 | Docs and verification | `pending` | pending |

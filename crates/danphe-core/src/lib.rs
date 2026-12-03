@@ -4,5 +4,15 @@
 //! voice activity detection, and the full-duplex barge-in policy so that the
 //! behaviour can be tested deterministically.
 
-/// Sample rate used by the internal speech pipeline.
-pub const PIPELINE_SAMPLE_RATE: u32 = 16_000;
+pub mod audio;
+pub mod denoise;
+pub mod echo;
+pub mod vad;
+
+pub use audio::{
+    AudioBuffer, AudioFormat, PIPELINE_SAMPLE_RATE, downmix_to_mono, linear_to_db, peak, rms,
+    rms_dbfs,
+};
+pub use denoise::{Denoiser, NoiseGate, NoiseGateConfig};
+pub use echo::{EchoCanceller, NlmsConfig, NlmsEchoCanceller};
+pub use vad::{EnergyVad, VadConfig, VadEvent, VoiceActivityDetector};
