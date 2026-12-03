@@ -115,11 +115,11 @@ Non-goals for the first prototype:
 - [x] Deterministic tests for overlap scenarios (31 core tests passing)
 
 ### M3 — `danphe-providers`: provider ports and adapters
-- [ ] `Stt` trait + OpenAI-compatible HTTP adapter + whisper.cpp adapter + mock
-- [ ] `Llm` trait + OpenAI-compatible chat adapter + mock
-- [ ] `Tts` trait + OpenAI-compatible speech adapter + command/Piper adapter + mock
-- [ ] WAV encode/decode helpers, timeouts, cancellation-aware errors
-- [ ] Unit tests for request/response shaping and mocks
+- [x] `Stt` trait + OpenAI-compatible HTTP adapter + whisper.cpp adapter + mock
+- [x] `Llm` trait + OpenAI-compatible chat adapter + mock
+- [x] `Tts` trait + OpenAI-compatible speech adapter + command/Piper adapter + mock
+- [x] WAV encode/decode helpers, timeouts, cancellation-aware errors
+- [x] Unit tests for request/response shaping and mocks (14 provider tests passing)
 
 ### M4 — `danphe-cli`: real-time application
 - [ ] TOML config loading and validation
@@ -171,9 +171,9 @@ Acceptance criteria:
 | --- | --- | --- | --- |
 | 1 | Plan and repository hygiene | `551d372` | complete |
 | 2 | Core audio/DSP | `17ecddb` | complete |
-| 3 | Full-duplex controller | `pending` | complete (hash lands in next commit) |
-| 4 | Providers | `pending` | in progress |
-| 5 | CLI app | `pending` | pending |
+| 3 | Full-duplex controller | `985c492` | complete |
+| 4 | Providers | `pending` | complete (hash lands in next commit) |
+| 5 | CLI app | `pending` | in progress |
 | 6 | Docs and verification | `pending` | pending |
 
 ---
