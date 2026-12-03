@@ -173,8 +173,8 @@ Acceptance criteria:
 | 2 | Core audio/DSP | `17ecddb` | complete |
 | 3 | Full-duplex controller | `985c492` | complete |
 | 4 | Providers | `471fec1` | complete |
-| 5 | CLI app | `pending` | complete (hash lands in next commit) |
-| 6 | Docs and verification | `pending` | pending |
+| 5 | CLI app | `19bc2a1` | complete |
+| 6 | Docs and verification | `pending` | in progress |
 
 ---
 
