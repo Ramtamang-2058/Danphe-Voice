@@ -135,7 +135,7 @@ Non-goals for the first prototype:
 - [x] Example config for a front-desk agent
 - [x] `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`
 - [x] `cargo run -p danphe-cli -- selftest` passes
-- [ ] Final commit and push to `origin/main`
+- [x] Final commit and push to `origin/main`
 
 ---
 
@@ -174,7 +174,7 @@ Acceptance criteria:
 | 3 | Full-duplex controller | `985c492` | complete |
 | 4 | Providers | `471fec1` | complete |
 | 5 | CLI app | `19bc2a1` | complete |
-| 6 | Docs and verification | `pending` | in progress |
+| 6 | Docs and verification | `5892fa7` | complete |
 
 ---
 
