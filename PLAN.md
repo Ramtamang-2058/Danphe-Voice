@@ -130,11 +130,11 @@ Non-goals for the first prototype:
 - [x] Mock providers need no network; `selftest` needs no hardware
 
 ### M5 — Documentation, verification, and first release
-- [ ] `README.md` with local-stack quickstart (Whisper + Ollama + Piper)
-- [ ] `docs/architecture.md` with data flow and swap points
-- [ ] Example config for a front-desk agent
-- [ ] `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`
-- [ ] `cargo run -p danphe-cli -- selftest` passes
+- [x] `README.md` with local-stack quickstart (Whisper + Ollama + Piper)
+- [x] `docs/architecture.md` with data flow and swap points
+- [x] Example config for a front-desk agent
+- [x] `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`
+- [x] `cargo run -p danphe-cli -- selftest` passes
 - [ ] Final commit and push to `origin/main`
 
 ---
