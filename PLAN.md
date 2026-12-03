@@ -109,10 +109,10 @@ Non-goals for the first prototype:
 - [x] `VoiceActivityDetector` trait + adaptive energy VAD + tests (21 core tests passing)
 
 ### M2 — `danphe-core`: full-duplex controller
-- [ ] Turn generations, cancellation token, playback command types
-- [ ] `FullDuplexController` state machine (listening/thinking/speaking)
-- [ ] Barge-in policy with backchannel handling
-- [ ] Deterministic tests for overlap scenarios
+- [x] Turn generations, cancellation token, playback command types
+- [x] `FullDuplexController` state machine (listening/thinking/speaking)
+- [x] Barge-in policy with backchannel handling
+- [x] Deterministic tests for overlap scenarios (31 core tests passing)
 
 ### M3 — `danphe-providers`: provider ports and adapters
 - [ ] `Stt` trait + OpenAI-compatible HTTP adapter + whisper.cpp adapter + mock
@@ -170,9 +170,9 @@ Acceptance criteria:
 | # | Scope | Commit | Status |
 | --- | --- | --- | --- |
 | 1 | Plan and repository hygiene | `551d372` | complete |
-| 2 | Core audio/DSP | `pending` | complete (hash lands in next commit) |
-| 3 | Full-duplex controller | `pending` | in progress |
-| 4 | Providers | `pending` | pending |
+| 2 | Core audio/DSP | `17ecddb` | complete |
+| 3 | Full-duplex controller | `pending` | complete (hash lands in next commit) |
+| 4 | Providers | `pending` | in progress |
 | 5 | CLI app | `pending` | pending |
 | 6 | Docs and verification | `pending` | pending |
 
