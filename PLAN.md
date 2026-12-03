@@ -97,9 +97,9 @@ Non-goals for the first prototype:
 ### M0 — Plan and repository hygiene
 - [x] Clone `Danphe-Voice` into `voice_model/`
 - [x] Create this plan as the single tracking file
-- [ ] Commit plan as the first commit
-- [ ] Add `.gitignore`, toolchain, formatting/lint config
-- [ ] Add workspace skeleton and CI
+- [x] Commit plan as the first commit (`4b4acb9`)
+- [x] Add `.gitignore`, toolchain, formatting/lint config
+- [x] Add workspace skeleton and CI (`cargo check` passing)
 
 ### M1 — `danphe-core`: audio and DSP primitives
 - [ ] `AudioBuffer`, `AudioFormat`, fixed-rate 16 kHz pipeline types

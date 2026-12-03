@@ -1,0 +1,22 @@
+# Build output
+/target/
+**/*.rs.bk
+**/*.profraw
+
+# Local configuration and secrets
+.env
+.env.*
+config/local.toml
+*.local.toml
+
+# Editor and OS files
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Runtime artefacts
+*.wav
+*.pcm
+*.log
+/recordings/
