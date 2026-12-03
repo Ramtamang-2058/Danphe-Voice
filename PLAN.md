@@ -1,0 +1,194 @@
+# Danphe Voice — First Prototype Plan
+
+Status: **in progress**
+Owner: Danphe Voice
+Last updated: 2026-12-03
+
+This file is the single source of truth for scope, progress, and commit tracking.
+It is updated as each milestone is completed.
+
+---
+
+## 1. Goal
+
+Build a real-time, **full-duplex** voice front-desk agent ("call agent") in Rust.
+
+Core behaviours:
+
+1. Microphone capture is **always on**, including while the agent is speaking.
+2. Agent speech is **interruptible** after sustained user speech (barge-in).
+3. Echo cancellation, noise gating, and VAD run before speech-to-text.
+4. STT, LLM, and TTS are **provider-agnostic** behind traits.
+5. No OpenAI account required. The default adapters talk to any
+   OpenAI-compatible local server (Whisper, Ollama/llama.cpp/vLLM, Piper).
+6. The same pipeline can later be attached to telephony (SIP/WebRTC) through a
+   transport trait; the prototype runs on local audio devices.
+
+Non-goals for the first prototype:
+
+- Production-grade telephony/SIP integration.
+- A trained full-duplex speech model (e.g. Moshi). The prototype uses the
+  STT → LLM → TTS pipeline with barge-in control.
+- Cloud deployment, auth, multi-tenant persistence.
+- Custom wake-word training.
+
+---
+
+## 2. Technical decisions
+
+| Area | Decision | Why |
+| --- | --- | --- |
+| Language | Rust 2024 edition | Real-time safety, no GC pauses, strong typing |
+| Workspace | 3 crates: `danphe-core`, `danphe-providers`, `danphe-cli` | Clean dependency boundaries |
+| Audio I/O | `cpal` | Cross-platform, low-latency, native devices |
+| Pipeline rate | 16 kHz mono internally | Standard for VAD/STT, keeps CPU low |
+| Resampling | Streaming linear resampler (replaceable) | Small, deterministic, no C deps |
+| AEC | NLMS adaptive filter baseline behind `EchoCanceller` trait | Pure Rust, no system deps; swap for WebRTC AEC3 later |
+| Noise | Adaptive noise gate + high-pass behind `Denoiser` trait | Real-time safe; RNNoise/DeepFilterNet can be added |
+| VAD | Adaptive-energy VAD with onset/offset hysteresis behind `VoiceActivityDetector` | No model download needed for prototype; Silero can replace it |
+| Barge-in | `FullDuplexController` with turn generations + cancellation tokens | Testable, deterministic policy |
+| Providers | Trait-based ports; HTTP adapters use OpenAI-compatible APIs | Works with local/self-hosted stacks, no vendor lock-in |
+| Config | TOML via `serde` | Human-editable, environment-overridable later |
+| Tests | Unit tests for DSP/controller, integration `selftest` with mock providers | Fast CI without audio hardware or network |
+
+### Full-duplex policy (initial thresholds)
+
+- Keep capture, VAD, and STT running during playback.
+- While the agent speaks:
+  - Speech shorter than `barge_in_ms` (default 500 ms) is treated as a
+    backchannel and ignored (optionally ducked later).
+  - Sustained speech at or above `barge_in_ms`, or a partial transcript with
+    at least `barge_in_words` words, interrupts the turn.
+- On interruption:
+  1. Increment the turn generation (invalidates in-flight work).
+  2. Signal the cancellation token.
+  3. Flush the playback queue.
+  4. Return to listening and accept the new utterance.
+
+---
+
+## 3. Repository layout
+
+```
+.
+├── Cargo.toml                  # workspace
+├── Cargo.lock
+├── PLAN.md                     # this tracker
+├── README.md
+├── .gitignore
+├── rust-toolchain.toml
+├── rustfmt.toml
+├── .clippy.toml
+├── config/
+│   └── default.toml
+├── docs/
+│   └── architecture.md
+├── crates/
+│   ├── danphe-core/            # audio types, DSP, VAD, controller
+│   ├── danphe-providers/       # STT / LLM / TTS ports + adapters
+│   └── danphe-cli/             # binary: run, devices, selftest
+└── .github/workflows/ci.yml
+```
+
+---
+
+## 4. Milestones
+
+### M0 — Plan and repository hygiene
+- [x] Clone `Danphe-Voice` into `voice_model/`
+- [x] Create this plan as the single tracking file
+- [ ] Commit plan as the first commit
+- [ ] Add `.gitignore`, toolchain, formatting/lint config
+- [ ] Add workspace skeleton and CI
+
+### M1 — `danphe-core`: audio and DSP primitives
+- [ ] `AudioBuffer`, `AudioFormat`, fixed-rate 16 kHz pipeline types
+- [ ] Streaming linear resampler with tests
+- [ ] `EchoCanceller` trait + NLMS baseline + tests
+- [ ] `Denoiser` trait + adaptive gate/high-pass + tests
+- [ ] `VoiceActivityDetector` trait + adaptive energy VAD + tests
+
+### M2 — `danphe-core`: full-duplex controller
+- [ ] Turn generations, cancellation token, playback command types
+- [ ] `FullDuplexController` state machine (listening/thinking/speaking)
+- [ ] Barge-in policy with backchannel handling
+- [ ] Deterministic tests for overlap scenarios
+
+### M3 — `danphe-providers`: provider ports and adapters
+- [ ] `Stt` trait + OpenAI-compatible HTTP adapter + whisper.cpp adapter + mock
+- [ ] `Llm` trait + OpenAI-compatible chat adapter + mock
+- [ ] `Tts` trait + OpenAI-compatible speech adapter + command/Piper adapter + mock
+- [ ] WAV encode/decode helpers, timeouts, cancellation-aware errors
+- [ ] Unit tests for request/response shaping and mocks
+
+### M4 — `danphe-cli`: real-time application
+- [ ] TOML config loading and validation
+- [ ] cpal capture/playback engine with always-on capture
+- [ ] Reference signal routed into AEC from playback callback
+- [ ] Utterance segmentation and turn worker with cancellation
+- [ ] `danphe devices`, `danphe selftest`, `danphe run`
+- [ ] Mock mode runs without hardware/network
+
+### M5 — Documentation, verification, and first release
+- [ ] `README.md` with local-stack quickstart (Whisper + Ollama + Piper)
+- [ ] `docs/architecture.md` with data flow and swap points
+- [ ] Example config for a front-desk agent
+- [ ] `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`
+- [ ] `cargo run -p danphe-cli -- selftest` passes
+- [ ] Final commit and push to `origin/main`
+
+---
+
+## 5. Verification checklist
+
+Run before every milestone commit:
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace --all-features
+```
+
+Prototype acceptance:
+
+```bash
+cargo run -p danphe-cli -- selftest
+```
+
+Acceptance criteria:
+
+- [ ] Selftest simulates user speech during agent playback and reports barge-in.
+- [ ] Selftest proves short backchannels do **not** interrupt.
+- [ ] Selftest proves stale turns are discarded by generation checks.
+- [ ] `danphe devices` lists audio devices on a machine with ALSA/PulseAudio.
+- [ ] `danphe run --mock` starts, stays listening, and shuts down cleanly.
+
+---
+
+## 6. Commit tracking
+
+| # | Scope | Commit | Status |
+| --- | --- | --- | --- |
+| 1 | Plan and repository hygiene | `pending` | in progress |
+| 2 | Core audio/DSP | `pending` | pending |
+| 3 | Full-duplex controller | `pending` | pending |
+| 4 | Providers | `pending` | pending |
+| 5 | CLI app | `pending` | pending |
+| 6 | Docs and verification | `pending` | pending |
+
+---
+
+## 7. Risks and follow-ups
+
+- **AEC quality:** NLMS is a baseline. Noisy rooms and speakerphone audio will
+  need WebRTC AEC3 (or SpeexDSP) behind the same trait.
+- **VAD quality:** Energy VAD is sensitive to noise. Add Silero VAD
+  (`ort`/ONNX) behind `VoiceActivityDetector` for production.
+- **Latency budget:** TTS chunking/streaming is required to keep first-audio
+  latency low. Current prototype synthesizes whole replies.
+- **Cancellation:** Network requests are not aborted mid-flight in the first
+  prototype; stale results are discarded via turn generations. Add streaming
+  cancellation next.
+- **Telephony:** SIP/RTP/WebRTC transport is a trait stub. The local audio
+  engine is the reference implementation.
+- **Licence:** to be confirmed with the repository owner.
