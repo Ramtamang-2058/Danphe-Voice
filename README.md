@@ -141,6 +141,7 @@ Important knobs:
 | `voice_threshold` | `0.012` | Linear RMS floor for speech; raise it in noisy rooms. |
 | `vad_silence_ms` | `700` | Silence after speech before an utterance is finalized. |
 | `min_utterance_ms` | `300` | Utterances shorter than this are discarded. |
+| `barge_in_enabled` | `true` | Allow speech to interrupt playback. Hosted configs disable this unless an external AEC is active. |
 | `barge_in_ms` | `500` | Sustained speech duration that interrupts the agent. |
 | `barge_in_during_thinking` | `true` | Allow speech to cancel a turn before playback. Set `false` for slow hosted providers so replies are not cancelled into silence. |
 | `backchannel_max_ms` | `250` | Speech shorter than this is treated as a backchannel. |
@@ -251,16 +252,26 @@ The pipeline is sequential and non-streaming, so reply latency is roughly
 STT + LLM + TTS. The defaults favor the fast models; `max_tokens = 80` and the
 one-sentence prompt keep both the LLM and TTS short. The hosted config sets
 `barge_in_during_thinking = false`, so a detected noise or repeat while the
-reply is still being generated cannot cancel the turn before it speaks. For
-minimum time-to-first-audio, streaming LLM and chunked TTS are the next
-architectural step. The STT `prompt` is intentionally unset because some
-transcription models echo a long prompt back as the transcript.
+reply is still being generated cannot cancel the turn before it speaks. It also
+sets `barge_in_enabled = false`: the built-in NLMS canceller cannot reliably
+separate open-speaker echo from the caller, and self-echo otherwise truncates
+replies to the first syllable. For minimum time-to-first-audio, streaming LLM
+and chunked TTS are the next architectural step. The STT `prompt` is
+intentionally unset because some transcription models echo a long prompt back
+as the transcript.
 
 Provide the key through the environment and run:
 
 ```bash
 export OPENAI_API_KEY="sk-..."
-cargo run -p danphe-cli -- run --config config/openai.toml
+./scripts/run-openai.sh
+```
+
+For barge-in on open speakers, run through PipeWire's WebRTC echo canceller
+(requires `pactl` and `module-echo-cancel`):
+
+```bash
+./scripts/run-openai-aec.sh
 ```
 
 For a local-only key file, copy the config to `config/openai.local.toml`
@@ -288,8 +299,10 @@ While the agent is speaking:
 5. When the user stops, a new turn starts. Late events from the cancelled turn
    are discarded by turn id.
 
-Use headphones while tuning. Speaker echo and room noise are the main reasons
-barge-in can trigger too early or too late.
+Open speakers are supported, but the built-in NLMS canceller is only a
+baseline. Hosted mode therefore runs half-duplex by default. For full-duplex
+barge-in on speakers, use `scripts/run-openai-aec.sh`, which routes the app
+through PipeWire's WebRTC echo canceller and enables barge-in.
 
 ## Troubleshooting
 
@@ -305,9 +318,10 @@ input_device = "HDA Intel PCH, ALC3223 Analog"
 
 **The agent interrupts itself**
 
-Use headphones, lower `playback_volume`, enable `echo_cancellation_enabled`,
-increase `echo_delay_ms`, or raise `barge_in_ms`. The built-in NLMS canceller is
-a baseline and works best with a stable speaker path.
+Hosted mode defaults to half-duplex to avoid this. If you enabled barge-in with
+open speakers, use `scripts/run-openai-aec.sh` or headphones. You can also lower
+`playback_volume`, increase `echo_filter_ms`, or raise `barge_in_ms`. The
+built-in NLMS canceller is a baseline and works best with a stable speaker path.
 
 **The agent does not hear quiet speech**
 

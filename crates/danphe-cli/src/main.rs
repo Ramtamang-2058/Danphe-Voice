@@ -34,6 +34,12 @@ enum Command {
         /// Use deterministic mock providers instead of network adapters.
         #[arg(long)]
         mock: bool,
+        /// Disable the built-in AEC, for example when an external canceller is active.
+        #[arg(long)]
+        no_aec: bool,
+        /// Enable barge-in even when the config disables it.
+        #[arg(long)]
+        barge_in: bool,
     },
     /// List audio devices known to the platform.
     Devices,
@@ -45,7 +51,12 @@ fn main() -> Result<()> {
     init_tracing();
     let cli = Cli::parse();
     match cli.command {
-        Command::Run { config, mock } => run_agent(config, mock),
+        Command::Run {
+            config,
+            mock,
+            no_aec,
+            barge_in,
+        } => run_agent(config, mock, no_aec, barge_in),
         Command::Devices => list_audio_devices(),
         Command::Selftest => selftest::run().map_err(anyhow::Error::msg),
     }
@@ -59,9 +70,15 @@ fn init_tracing() {
         .init();
 }
 
-fn run_agent(config_path: PathBuf, mock: bool) -> Result<()> {
-    let config = RunConfig::load(&config_path)
+fn run_agent(config_path: PathBuf, mock: bool, no_aec: bool, barge_in: bool) -> Result<()> {
+    let mut config = RunConfig::load(&config_path)
         .with_context(|| format!("loading config {}", config_path.display()))?;
+    if no_aec {
+        config.full_duplex.echo_cancellation_enabled = false;
+    }
+    if barge_in {
+        config.full_duplex.barge_in_enabled = true;
+    }
     let providers = config
         .build_providers_with_mock(mock)
         .context("building providers")?;

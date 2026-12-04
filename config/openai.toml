@@ -32,7 +32,10 @@ noise_gate_snr_db = 6.0
 echo_cancellation_enabled = true
 echo_filter_ms = 32
 echo_delay_ms = 0
-barge_in_enabled = true
+# The built-in NLMS canceller is not strong enough for open speakers, so hosted
+# mode is half-duplex by default. Use scripts/run-openai-aec.sh for PipeWire
+# WebRTC echo cancellation with barge-in enabled.
+barge_in_enabled = false
 # Do not cancel a reply while the agent is still thinking; let it speak first.
 barge_in_during_thinking = false
 barge_in_ms = 600

@@ -266,6 +266,12 @@ hosted STT/LLM/TTS chain from being interrupted into silence by background
 noise or a repeated prompt. Sustained speech still barges in as soon as playback
 starts.
 
+Open-speaker echo can look exactly like a simultaneous start: the microphone
+hears the agent's first syllable and the controller yields after ~100 ms. The
+hosted config therefore disables barge-in by default. `scripts/run-openai-aec.sh`
+routes the app through PipeWire's WebRTC echo canceller, disables the built-in
+NLMS stage, and re-enables barge-in (`--no-aec --barge-in`).
+
 ### Overlap below the threshold
 
 If an utterance finalizes while the controller still considers the agent active,
@@ -430,7 +436,8 @@ and provider pipeline. The transport must expose:
 
 ## Known limitations
 
-- NLMS AEC is a baseline; speakerphone and noisy rooms need a stronger canceller.
+- NLMS AEC is a baseline; speakerphone and noisy rooms need a stronger
+  canceller. Hosted mode is half-duplex unless PipeWire AEC is active.
 - Energy VAD is sensitive to background noise; a model-based VAD is preferable.
 - TTS is whole-reply, not streaming.
 - Network requests are not aborted mid-flight; stale results are discarded.

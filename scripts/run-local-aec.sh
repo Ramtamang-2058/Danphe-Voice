@@ -8,6 +8,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG="${1:-$ROOT/config/local.toml}"
+if (( $# > 0 )); then
+  shift
+fi
 
 old_source="$(pactl get-default-source)"
 old_sink="$(pactl get-default-sink)"
@@ -33,4 +36,4 @@ pactl set-default-source "$source_name"
 pactl set-default-sink "$sink_name"
 
 cd "$ROOT"
-cargo run -p danphe-cli -- run --config "$CONFIG"
+cargo run -p danphe-cli -- run --config "$CONFIG" "$@"
