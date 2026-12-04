@@ -146,6 +146,8 @@ Non-goals for the first prototype:
 - [x] Ignored `config/openai.local.toml` override for a local key
 - [x] README and architecture notes for the hosted mode
 - [x] Verification suite and selftest after the change
+- [x] Prevent pre-playback barge-in from cancelling hosted replies
+- [x] Decode streaming WAV headers returned by OpenAI TTS
 
 ---
 
@@ -186,6 +188,7 @@ Acceptance criteria:
 | 5 | CLI app | `19bc2a1` | complete |
 | 6 | Docs and verification | `5892fa7` | complete |
 | 7 | Hosted OpenAI mode | `e004f96` | complete |
+| 8 | Hosted playback fix | `9a463b0` | complete |
 
 ---
 
