@@ -117,6 +117,7 @@ echo_cancellation_enabled = true
 echo_filter_ms = 32
 echo_delay_ms = 0
 barge_in_enabled = true
+barge_in_during_thinking = true
 barge_in_ms = 500
 barge_in_words = 3
 double_start_window_ms = 350
@@ -141,6 +142,7 @@ Important knobs:
 | `vad_silence_ms` | `700` | Silence after speech before an utterance is finalized. |
 | `min_utterance_ms` | `300` | Utterances shorter than this are discarded. |
 | `barge_in_ms` | `500` | Sustained speech duration that interrupts the agent. |
+| `barge_in_during_thinking` | `true` | Allow speech to cancel a turn before playback. Set `false` for slow hosted providers so replies are not cancelled into silence. |
 | `backchannel_max_ms` | `250` | Speech shorter than this is treated as a backchannel. |
 | `barge_in_words` | `3` | Controller threshold for partial transcripts; reserved until streaming STT is wired. |
 | `double_start_window_ms` | `350` | User speech this soon after the agent starts yields immediately. |
@@ -168,8 +170,8 @@ api_key = ""
 model = "whisper-1"
 # Optional ISO-639-1 hint; omit for automatic language detection.
 language = "en"
-# Optional vocabulary/style hint for names and domain terms.
-prompt = "Front-desk appointment call."
+# Optional short vocabulary hint. Leave unset if a model echoes prompts.
+# prompt = "Danphe, appointment."
 timeout_secs = 15
 ```
 
@@ -247,9 +249,12 @@ keys never need to be committed.
 
 The pipeline is sequential and non-streaming, so reply latency is roughly
 STT + LLM + TTS. The defaults favor the fast models; `max_tokens = 80` and the
-one-sentence prompt keep both the LLM and TTS short. For minimum
-time-to-first-audio, streaming LLM and chunked TTS are the next architectural
-step.
+one-sentence prompt keep both the LLM and TTS short. The hosted config sets
+`barge_in_during_thinking = false`, so a detected noise or repeat while the
+reply is still being generated cannot cancel the turn before it speaks. For
+minimum time-to-first-audio, streaming LLM and chunked TTS are the next
+architectural step. The STT `prompt` is intentionally unset because some
+transcription models echo a long prompt back as the transcript.
 
 Provide the key through the environment and run:
 

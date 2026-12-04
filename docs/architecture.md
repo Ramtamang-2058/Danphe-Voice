@@ -260,6 +260,12 @@ think or speak, the controller interrupts immediately with
 `InterruptReason::SimultaneousStart`. This avoids the agent talking over a user
 who started at the same time.
 
+When `barge_in_during_thinking = false`, user speech cannot cancel a turn until
+`PlaybackEvent::Started` moves the controller into `Speaking`. This keeps a slow
+hosted STT/LLM/TTS chain from being interrupted into silence by background
+noise or a repeated prompt. Sustained speech still barges in as soon as playback
+starts.
+
 ### Overlap below the threshold
 
 If an utterance finalizes while the controller still considers the agent active,

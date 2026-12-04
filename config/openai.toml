@@ -33,10 +33,12 @@ echo_cancellation_enabled = true
 echo_filter_ms = 32
 echo_delay_ms = 0
 barge_in_enabled = true
-barge_in_ms = 400
+# Do not cancel a reply while the agent is still thinking; let it speak first.
+barge_in_during_thinking = false
+barge_in_ms = 600
 barge_in_words = 2
 double_start_window_ms = 300
-backchannel_max_ms = 200
+backchannel_max_ms = 300
 min_utterance_ms = 200
 
 [audio]
@@ -56,7 +58,7 @@ api_key = "${OPENAI_API_KEY}"
 model = "gpt-4o-mini-transcribe"
 # Omit language for automatic English/Nepali detection; set "en" or "ne" to pin it.
 # language = "en"
-prompt = "Danphe front-desk appointment call. Names, dates, times, phone numbers, and places may mix English and Nepali. The assistant is called Danphe."
+# Leave the optional prompt unset: long prompts can be echoed by transcription models.
 timeout_secs = 30
 
 [llm]

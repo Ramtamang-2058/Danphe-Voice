@@ -60,6 +60,8 @@ pub struct FullDuplexConfig {
     pub echo_delay_ms: u32,
     #[serde(default = "default_true")]
     pub barge_in_enabled: bool,
+    #[serde(default = "default_true")]
+    pub barge_in_during_thinking: bool,
     #[serde(default = "default_barge_in_ms")]
     pub barge_in_ms: u32,
     #[serde(default = "default_barge_in_words")]
@@ -83,6 +85,7 @@ impl Default for FullDuplexConfig {
             echo_filter_ms: default_aec_filter_ms(),
             echo_delay_ms: 0,
             barge_in_enabled: true,
+            barge_in_during_thinking: true,
             barge_in_ms: default_barge_in_ms(),
             barge_in_words: default_barge_in_words(),
             double_start_window_ms: default_double_start_ms(),

@@ -21,6 +21,11 @@ pub struct FullDuplexConfig {
     pub barge_in_words: usize,
     /// If user speech starts this soon after agent speech, yield immediately.
     pub double_start_window_ms: u32,
+    /// Allow user speech to cancel a turn before the agent has started speaking.
+    ///
+    /// Keeping this off means a slow provider cannot be interrupted into
+    /// silence: the reply reaches playback, and the user can barge in then.
+    pub barge_in_during_thinking: bool,
 }
 
 impl Default for FullDuplexConfig {
@@ -31,6 +36,7 @@ impl Default for FullDuplexConfig {
             backchannel_max_ms: 250,
             barge_in_words: 2,
             double_start_window_ms: 200,
+            barge_in_during_thinking: true,
         }
     }
 }
@@ -192,8 +198,9 @@ impl FullDuplexController {
             self.speech_started_ms = Some(now_ms);
 
             if let Some(active) = self.active_agent() {
-                if now_ms.saturating_sub(active.started_ms)
-                    <= self.config.double_start_window_ms as u64
+                if self.can_interrupt()
+                    && now_ms.saturating_sub(active.started_ms)
+                        <= self.config.double_start_window_ms as u64
                 {
                     return self.interrupt(active.turn, InterruptReason::SimultaneousStart);
                 }
@@ -226,7 +233,7 @@ impl FullDuplexController {
                     .speech_started_ms
                     .map(|start| now_ms.saturating_sub(start).min(u32::MAX as u64) as u32)
                     .unwrap_or(0);
-                if duration_ms >= self.config.barge_in_ms {
+                if self.can_interrupt() && duration_ms >= self.config.barge_in_ms {
                     return self.interrupt(active.turn, InterruptReason::SustainedSpeech);
                 }
             }
@@ -245,7 +252,7 @@ impl FullDuplexController {
             .split_whitespace()
             .filter(|word| word.chars().any(char::is_alphanumeric))
             .count();
-        if words >= self.config.barge_in_words {
+        if words >= self.config.barge_in_words && self.can_interrupt() {
             if let Some(active) = self.active_agent() {
                 return self.interrupt(active.turn, InterruptReason::Words);
             }
@@ -264,6 +271,11 @@ impl FullDuplexController {
             .turn()
             .zip(self.activity.started_ms())
             .map(|(turn, started_ms)| ActiveAgent { turn, started_ms })
+    }
+
+    fn can_interrupt(&self) -> bool {
+        self.config.barge_in_during_thinking
+            || !matches!(self.activity, AgentActivity::Thinking { .. })
     }
 
     fn interrupt(&mut self, turn: TurnId, reason: InterruptReason) -> BargeInDecision {
@@ -357,6 +369,27 @@ mod tests {
             BargeInDecision::Interrupt {
                 turn: turn(7),
                 reason: InterruptReason::SimultaneousStart,
+            }
+        );
+    }
+
+    #[test]
+    fn thinking_barge_in_can_be_disabled_until_playback() {
+        let mut controller = FullDuplexController::new(FullDuplexConfig {
+            barge_in_during_thinking: false,
+            ..FullDuplexConfig::default()
+        });
+        controller.on_thinking_started(turn(1), 1_000);
+        assert_eq!(controller.on_vad(&onset(), 1_050), BargeInDecision::None);
+        assert_eq!(controller.on_vad(&speech(), 2_000), BargeInDecision::None);
+        assert!(controller.is_agent_active());
+
+        controller.on_playback_started(turn(1), 2_100);
+        assert_eq!(
+            controller.on_vad(&speech(), 2_600),
+            BargeInDecision::Interrupt {
+                turn: turn(1),
+                reason: InterruptReason::SustainedSpeech,
             }
         );
     }

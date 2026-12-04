@@ -44,8 +44,54 @@ pub fn encode_pcm16(audio: &AudioBuffer) -> Result<Vec<u8>, WavError> {
     Ok(cursor.into_inner())
 }
 
+/// Replace streaming WAV placeholders (`0xFFFFFFFF`) with real chunk sizes.
+///
+/// Some TTS servers (including OpenAI's speech endpoint) stream a WAV header
+/// before the length is known. `hound` rejects those headers, so patch them in
+/// a copy when their sizes are unknown or larger than the payload.
+fn normalize_streaming_wav(bytes: &[u8]) -> Option<Vec<u8>> {
+    if bytes.len() < 12 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
+        return None;
+    }
+
+    let mut data = bytes.to_vec();
+    let mut changed = false;
+    let riff_size = u32::from_le_bytes(data[4..8].try_into().ok()?);
+    let real_riff_size = data.len().saturating_sub(8) as u32;
+    if riff_size == u32::MAX || riff_size as usize > data.len().saturating_sub(8) {
+        data[4..8].copy_from_slice(&real_riff_size.to_le_bytes());
+        changed = true;
+    }
+
+    let mut position = 12usize;
+    while position + 8 <= data.len() {
+        let id = &data[position..position + 4];
+        let size = u32::from_le_bytes(data[position + 4..position + 8].try_into().ok()?);
+        if id == b"data" {
+            let available = data.len() - (position + 8);
+            if size == u32::MAX || size as usize > available {
+                data[position + 4..position + 8].copy_from_slice(&(available as u32).to_le_bytes());
+                changed = true;
+            }
+            break;
+        }
+        let next = position
+            .checked_add(8)
+            .and_then(|value| value.checked_add(size as usize))
+            .and_then(|value| value.checked_add(size as usize & 1))?;
+        if next > data.len() {
+            break;
+        }
+        position = next;
+    }
+
+    changed.then_some(data)
+}
+
 /// Decode a WAV byte stream to a mono float buffer.
 pub fn decode_wav(bytes: &[u8]) -> Result<AudioBuffer, WavError> {
+    let normalized = normalize_streaming_wav(bytes);
+    let bytes = normalized.as_deref().unwrap_or(bytes);
     let mut reader = hound::WavReader::new(Cursor::new(bytes))?;
     let spec = reader.spec();
     if spec.channels == 0 {
@@ -86,6 +132,23 @@ mod tests {
         for (actual, expected) in decoded.samples.iter().zip(&original.samples) {
             assert!((actual - expected).abs() < 0.001);
         }
+    }
+
+    #[test]
+    fn decodes_wav_with_streaming_placeholder_sizes() {
+        let samples = sine_wave(16_000, 440.0, 100, 0.5);
+        let original = AudioBuffer::new(16_000, samples);
+        let mut encoded = encode_pcm16(&original).expect("encode");
+        let data_position = encoded
+            .windows(4)
+            .position(|window| window == b"data")
+            .expect("data chunk");
+        encoded[4..8].copy_from_slice(&u32::MAX.to_le_bytes());
+        encoded[data_position + 4..data_position + 8].copy_from_slice(&u32::MAX.to_le_bytes());
+
+        let decoded = decode_wav(&encoded).expect("decode");
+        assert_eq!(decoded.sample_rate, 16_000);
+        assert_eq!(decoded.samples.len(), original.samples.len());
     }
 
     #[test]

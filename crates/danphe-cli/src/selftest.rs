@@ -173,6 +173,7 @@ impl Sim {
                 backchannel_max_ms: 250,
                 barge_in_words: 3,
                 double_start_window_ms: 350,
+                barge_in_during_thinking: true,
             }),
             vad: EnergyVad::new(VadConfig {
                 sample_rate,

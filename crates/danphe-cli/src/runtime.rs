@@ -91,6 +91,7 @@ impl Runtime {
             backchannel_max_ms: full_duplex.backchannel_max_ms,
             barge_in_words: full_duplex.barge_in_words as usize,
             double_start_window_ms: full_duplex.double_start_window_ms,
+            barge_in_during_thinking: full_duplex.barge_in_during_thinking,
         });
 
         tracing::info!(
