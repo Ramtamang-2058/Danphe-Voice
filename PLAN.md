@@ -185,7 +185,7 @@ Acceptance criteria:
 | 4 | Providers | `471fec1` | complete |
 | 5 | CLI app | `19bc2a1` | complete |
 | 6 | Docs and verification | `5892fa7` | complete |
-| 7 | Hosted OpenAI mode | — | uncommitted |
+| 7 | Hosted OpenAI mode | `e004f96` | complete |
 
 ---
 
