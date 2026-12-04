@@ -148,6 +148,7 @@ Non-goals for the first prototype:
 - [x] Verification suite and selftest after the change
 - [x] Prevent pre-playback barge-in from cancelling hosted replies
 - [x] Decode streaming WAV headers returned by OpenAI TTS
+- [x] Default hosted mode to half-duplex and add a PipeWire AEC run path
 
 ---
 
@@ -189,6 +190,7 @@ Acceptance criteria:
 | 6 | Docs and verification | `5892fa7` | complete |
 | 7 | Hosted OpenAI mode | `e004f96` | complete |
 | 8 | Hosted playback fix | `9a463b0` | complete |
+| 9 | Hosted half-duplex/AEC | `14e4d57` | complete |
 
 ---
 
