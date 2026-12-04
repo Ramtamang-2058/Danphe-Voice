@@ -309,9 +309,11 @@ pub trait Tts: Send + Sync {
 | `CommandTts` | Local process | Writes a temporary WAV; supports `{output}` and `{text}` placeholders |
 | `MockStt` / `MockLlm` / `MockTts` | In-process | Deterministic scripted responses for tests and `--mock` |
 
-Adapters send a bearer token only when `api_key` is non-empty. Local servers can
-leave it empty. All network adapters use blocking `reqwest` clients because they
-run on turn worker threads, not on cpal callbacks.
+Adapters send a bearer token only when `api_key` is non-empty. The CLI resolves
+`${ENV_VAR}` references in `api_key` at startup, so hosted keys stay out of
+tracked files; local servers can leave the value empty. All network adapters use
+blocking `reqwest` clients because they run on turn worker threads, not on cpal
+callbacks.
 
 Configuration maps TOML provider tags to these adapters in
 `crates/danphe-cli/src/config.rs`. The `--mock` flag overrides all three
@@ -320,7 +322,10 @@ providers regardless of the configured adapters.
 ## Configuration
 
 `RunConfig` is loaded from TOML, validated, and then used to build the provider
-bundle and runtime settings.
+bundle and runtime settings. `config/default.toml` uses mocks;
+`config/openai.toml` is the premium hosted configuration and reads its key from
+`${OPENAI_API_KEY}`. Contextual `language` and `prompt` hints are forwarded to
+OpenAI-compatible transcription requests.
 
 Validation currently checks:
 
@@ -451,3 +456,4 @@ and provider pipeline. The transport must expose:
 | `crates/danphe-cli/src/selftest.rs` | Hardware-free scenario checks |
 | `crates/danphe-cli/src/main.rs` | CLI commands and startup wiring |
 | `config/default.toml` | Mock-default configuration |
+| `config/openai.toml` | Premium hosted OpenAI configuration (env-var key) |

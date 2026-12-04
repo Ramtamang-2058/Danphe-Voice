@@ -21,6 +21,8 @@ struct ActiveTurn {
     cancel: CancelToken,
 }
 
+const PLAYBACK_TAIL_GUARD_MS: u64 = 300;
+
 struct Capture {
     samples: Vec<f32>,
     speech_ms: u32,
@@ -47,6 +49,8 @@ pub struct Runtime {
     min_speech_ms: u32,
     max_utterance_ms: u32,
     vad_silence_ms: u32,
+    barge_in_enabled: bool,
+    playback_guard_until_ms: u64,
     max_history_messages: usize,
     started: Instant,
 }
@@ -116,6 +120,8 @@ impl Runtime {
             min_speech_ms: full_duplex.min_utterance_ms,
             max_utterance_ms: audio.max_utterance_ms,
             vad_silence_ms: full_duplex.vad_silence_ms.max(audio.frame_ms),
+            barge_in_enabled: full_duplex.barge_in_enabled,
+            playback_guard_until_ms: 0,
             max_history_messages: config.agent.max_history_messages,
             started: Instant::now(),
         }
@@ -165,6 +171,13 @@ impl Runtime {
     }
 
     fn process_frame(&mut self, mut frame: Vec<f32>) {
+        let now_ms = self.now_ms();
+        if !self.barge_in_enabled
+            && (self.controller.is_agent_active() || now_ms < self.playback_guard_until_ms)
+        {
+            return;
+        }
+
         if let Some(denoise) = self.denoise.as_mut() {
             denoise.process(&mut frame);
         }
@@ -174,7 +187,6 @@ impl Runtime {
             self.pre_roll.pop_front();
         }
 
-        let now_ms = self.now_ms();
         let event = self.vad.process(&frame);
         let decision = self.controller.on_vad(&event, now_ms);
 
@@ -355,6 +367,9 @@ impl Runtime {
     fn on_playback_event(&mut self, event: PlaybackEvent) {
         match event {
             PlaybackEvent::Started(turn) => {
+                if !self.barge_in_enabled {
+                    self.capture = None;
+                }
                 if self
                     .active
                     .as_ref()
@@ -372,6 +387,10 @@ impl Runtime {
                 {
                     self.active = None;
                     self.controller.on_turn_finished(turn);
+                    if !self.barge_in_enabled {
+                        self.capture = None;
+                        self.playback_guard_until_ms = self.now_ms() + PLAYBACK_TAIL_GUARD_MS;
+                    }
                     tracing::info!(%turn, "turn complete");
                 }
             }

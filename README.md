@@ -8,7 +8,8 @@ playback queue.
 The prototype is local-first and provider-agnostic. Speech-to-text,
 language-model, and text-to-speech adapters sit behind traits, so the same
 pipeline works with local OpenAI-compatible servers, whisper.cpp, Ollama, Piper,
-or deterministic mocks. No hosted vendor account is required.
+or deterministic mocks. A hosted OpenAI mode is included for premium quality,
+but no hosted vendor account is required.
 
 ## Current status
 
@@ -20,6 +21,7 @@ or deterministic mocks. No hosted vendor account is required.
 - Cooperative cancellation and stale-turn rejection.
 - Local audio devices through cpal, with device listing.
 - Mock mode and a hardware-free end-to-end selftest.
+- Optional premium hosted mode: OpenAI transcription, chat, and speech.
 
 The project is still a prototype. The built-in AEC and VAD are deliberately
 small baselines, not production speech models. See
@@ -88,7 +90,8 @@ RUST_LOG=debug cargo run -p danphe-cli -- run --mock
 ## Configuration
 
 The default file is [config/default.toml](config/default.toml). It uses mock
-providers and is ready to run. Device names come from `danphe devices`; use the
+providers and is ready to run. [config/openai.toml](config/openai.toml) is the
+premium hosted alternative. Device names come from `danphe devices`; use the
 exact name, or `"default"`.
 
 `audio.sample_rate` is the internal pipeline rate (16 kHz by default), not the
@@ -163,6 +166,10 @@ provider = "openai_compatible"  # "openai" is also accepted
 base_url = "http://127.0.0.1:8000/v1"
 api_key = ""
 model = "whisper-1"
+# Optional ISO-639-1 hint; omit for automatic language detection.
+language = "en"
+# Optional vocabulary/style hint for names and domain terms.
+prompt = "Front-desk appointment call."
 timeout_secs = 15
 ```
 
@@ -224,7 +231,42 @@ timeout_secs = 20
 
 If `feed_stdin = false`, at least one argument must contain `{text}`.
 
-API keys are optional for local servers and are never logged.
+API keys are optional for local servers and are never logged. Any `api_key`
+value of the form `${ENV_VAR}` is resolved from the environment at startup, so
+keys never need to be committed.
+
+### Hosted OpenAI (premium mode)
+
+[config/openai.toml](config/openai.toml) uses OpenAI for all three stages:
+
+| Stage | Model | Notes |
+| --- | --- | --- |
+| STT | `gpt-4o-mini-transcribe` | Fast, prompt-guided multilingual transcription. Swap to `gpt-4o-transcribe` for maximum accuracy. |
+| LLM | `gpt-4.1-mini` | Fast, low-temperature, one-sentence spoken replies. Swap to `gpt-4o` for maximum quality. |
+| TTS | `gpt-4o-mini-tts` | Natural voice; `voice = "marin"` by default. |
+
+The pipeline is sequential and non-streaming, so reply latency is roughly
+STT + LLM + TTS. The defaults favor the fast models; `max_tokens = 80` and the
+one-sentence prompt keep both the LLM and TTS short. For minimum
+time-to-first-audio, streaming LLM and chunked TTS are the next architectural
+step.
+
+Provide the key through the environment and run:
+
+```bash
+export OPENAI_API_KEY="sk-..."
+cargo run -p danphe-cli -- run --config config/openai.toml
+```
+
+For a local-only key file, copy the config to `config/openai.local.toml`
+(ignored by git) and put the literal key in the three `api_key` fields. To pin
+one language, set `language = "en"` or `language = "ne"` under `[stt]`; leave it
+commented out to let the model detect the language per utterance.
+
+Never commit a key. If a key is pasted into a chat, issue, or log, rotate it.
+
+Set `OPENAI_API_KEY` in your shell profile or a local secret manager rather than
+in a tracked file.
 
 ## How barge-in works
 

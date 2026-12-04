@@ -134,6 +134,10 @@ pub enum SttConfig {
         #[serde(default)]
         api_key: String,
         model: String,
+        #[serde(default)]
+        language: Option<String>,
+        #[serde(default)]
+        prompt: Option<String>,
         #[serde(default = "default_stt_timeout_secs")]
         timeout_secs: u64,
     },
@@ -282,6 +286,20 @@ fn default_tts_timeout_secs() -> u64 {
     20
 }
 
+/// Resolve a `${VAR}` reference so API keys can stay out of tracked files.
+fn resolve_api_key(value: &str) -> Result<String, ConfigError> {
+    let value = value.trim();
+    if let Some(name) = value
+        .strip_prefix("${")
+        .and_then(|rest| rest.strip_suffix('}'))
+    {
+        std::env::var(name)
+            .map_err(|_| ConfigError::Invalid(format!("environment variable {name} is not set")))
+    } else {
+        Ok(value.to_string())
+    }
+}
+
 impl RunConfig {
     pub fn from_toml_str(raw: &str) -> Result<Self, ConfigError> {
         let config: Self = toml::from_str(raw)?;
@@ -349,10 +367,14 @@ impl RunConfig {
                 base_url,
                 api_key,
                 model,
+                language,
+                prompt,
                 timeout_secs,
             } => {
                 let mut config = OpenAiSttConfig::new(base_url.clone(), model.clone());
-                config.api_key = api_key.clone();
+                config.api_key = resolve_api_key(api_key)?;
+                config.language = language.clone();
+                config.prompt = prompt.clone();
                 config.timeout = Duration::from_secs(*timeout_secs);
                 Box::new(
                     OpenAiStt::new(config)
@@ -387,7 +409,7 @@ impl RunConfig {
                 timeout_secs,
             } => {
                 let mut config = OpenAiLlmConfig::new(base_url.clone(), model.clone());
-                config.api_key = api_key.clone();
+                config.api_key = resolve_api_key(api_key)?;
                 config.timeout = Duration::from_secs(*timeout_secs);
                 Box::new(
                     OpenAiLlm::new(config)
@@ -407,7 +429,7 @@ impl RunConfig {
             } => {
                 let mut config =
                     OpenAiTtsConfig::new(base_url.clone(), model.clone(), voice.clone());
-                config.api_key = api_key.clone();
+                config.api_key = resolve_api_key(api_key)?;
                 config.timeout = Duration::from_secs(*timeout_secs);
                 Box::new(
                     OpenAiTts::new(config)
@@ -483,5 +505,71 @@ provider = "mock"
     fn mock_override_builds_all_mocks() {
         let config = RunConfig::from_toml_str(CONFIG).unwrap();
         config.build_providers_with_mock(true).unwrap();
+    }
+
+    #[test]
+    fn builds_hosted_openai_providers_with_literal_key() {
+        let raw = r#"
+[agent]
+system_prompt = "You are a front desk."
+
+[stt]
+provider = "openai_compatible"
+base_url = "https://api.openai.com/v1"
+api_key = "sk-test"
+model = "gpt-4o-transcribe"
+language = "en"
+prompt = "Front-desk vocabulary."
+
+[llm]
+provider = "openai_compatible"
+base_url = "https://api.openai.com/v1"
+api_key = "sk-test"
+model = "gpt-4o"
+
+[tts]
+provider = "openai_compatible"
+base_url = "https://api.openai.com/v1"
+api_key = "sk-test"
+model = "gpt-4o-mini-tts"
+voice = "marin"
+"#;
+        let config = RunConfig::from_toml_str(raw).unwrap();
+        config.build_providers().unwrap();
+    }
+
+    #[test]
+    fn missing_api_key_environment_variable_is_reported() {
+        let raw = r#"
+[agent]
+system_prompt = "You are a front desk."
+
+[stt]
+provider = "openai_compatible"
+base_url = "https://api.openai.com/v1"
+api_key = "${DANPHE_TEST_MISSING_KEY}"
+model = "gpt-4o-transcribe"
+
+[llm]
+provider = "mock"
+
+[tts]
+provider = "mock"
+"#;
+        let config = RunConfig::from_toml_str(raw).unwrap();
+        let error = match config.build_providers() {
+            Ok(_) => panic!("expected a missing environment variable error"),
+            Err(error) => error,
+        };
+        assert!(error.to_string().contains("DANPHE_TEST_MISSING_KEY"));
+    }
+
+    #[test]
+    fn resolves_api_key_literals_and_environment_references() {
+        assert_eq!(resolve_api_key("  sk-literal  ").unwrap(), "sk-literal");
+        assert_eq!(
+            resolve_api_key("${PATH}").unwrap(),
+            std::env::var("PATH").unwrap()
+        );
     }
 }

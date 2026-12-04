@@ -1,0 +1,76 @@
+# Premium hosted mode: OpenAI STT, LLM, and TTS.
+#
+# The API key is read from the OPENAI_API_KEY environment variable so no secret
+# is stored in this tracked file:
+#
+#   export OPENAI_API_KEY="sk-..."
+#   cargo run -p danphe-cli -- run --config config/openai.toml
+#
+# For a local-only key file, copy this to config/openai.local.toml (ignored by git)
+# and put the literal key in the three api_key fields below.
+
+[agent]
+name = "Danphe Front Desk"
+system_prompt = """
+You are Danphe, a warm and efficient front-desk officer.
+Reply in the same language the caller uses (English or Nepali).
+Keep every spoken answer to one short sentence of at most 20 words.
+Confirm names, dates, times, and phone numbers before ending the call.
+If you cannot help, offer to take a message.
+Never mention that you are an AI unless asked directly.
+"""
+max_history_messages = 20
+temperature = 0.2
+max_tokens = 80
+
+[full_duplex]
+# Tuned for natural turn-taking with hosted low-latency providers.
+voice_threshold = 0.010
+vad_silence_ms = 400
+denoise_enabled = true
+noise_gate_snr_db = 6.0
+echo_cancellation_enabled = true
+echo_filter_ms = 32
+echo_delay_ms = 0
+barge_in_enabled = true
+barge_in_ms = 400
+barge_in_words = 2
+double_start_window_ms = 300
+backchannel_max_ms = 200
+min_utterance_ms = 200
+
+[audio]
+input_device = "default"
+output_device = "default"
+sample_rate = 16000
+frame_ms = 20
+pre_roll_ms = 300
+max_utterance_ms = 20000
+playback_volume = 1.0
+
+[stt]
+provider = "openai_compatible"
+base_url = "https://api.openai.com/v1"
+api_key = "${OPENAI_API_KEY}"
+# Fast balanced model. Swap to "gpt-4o-transcribe" for maximum accuracy.
+model = "gpt-4o-mini-transcribe"
+# Omit language for automatic English/Nepali detection; set "en" or "ne" to pin it.
+# language = "en"
+prompt = "Danphe front-desk appointment call. Names, dates, times, phone numbers, and places may mix English and Nepali. The assistant is called Danphe."
+timeout_secs = 30
+
+[llm]
+provider = "openai_compatible"
+base_url = "https://api.openai.com/v1"
+api_key = "${OPENAI_API_KEY}"
+# Fast balanced model. Swap to "gpt-4o" for maximum reasoning quality.
+model = "gpt-4.1-mini"
+timeout_secs = 30
+
+[tts]
+provider = "openai_compatible"
+base_url = "https://api.openai.com/v1"
+api_key = "${OPENAI_API_KEY}"
+model = "gpt-4o-mini-tts"
+voice = "marin"
+timeout_secs = 30

@@ -70,6 +70,8 @@ pub struct OpenAiSttConfig {
     pub api_key: String,
     pub model: String,
     pub language: Option<String>,
+    /// Optional vocabulary/style hint for names, places, and domain terms.
+    pub prompt: Option<String>,
     pub timeout: Duration,
 }
 
@@ -80,6 +82,7 @@ impl OpenAiSttConfig {
             api_key: String::new(),
             model: model.into(),
             language: None,
+            prompt: None,
             timeout: Duration::from_secs(15),
         }
     }
@@ -124,6 +127,9 @@ impl Stt for OpenAiStt {
             .text("response_format", "json");
         if let Some(language) = &self.config.language {
             form = form.text("language", language.clone());
+        }
+        if let Some(prompt) = &self.config.prompt {
+            form = form.text("prompt", prompt.clone());
         }
 
         let url = join_url(&self.config.base_url, "audio/transcriptions");

@@ -2,7 +2,7 @@
 
 Status: **in progress**
 Owner: Danphe Voice
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
 This file is the single source of truth for scope, progress, and commit tracking.
 It is updated as each milestone is completed.
@@ -19,8 +19,9 @@ Core behaviours:
 2. Agent speech is **interruptible** after sustained user speech (barge-in).
 3. Echo cancellation, noise gating, and VAD run before speech-to-text.
 4. STT, LLM, and TTS are **provider-agnostic** behind traits.
-5. No OpenAI account required. The default adapters talk to any
-   OpenAI-compatible local server (Whisper, Ollama/llama.cpp/vLLM, Piper).
+5. No hosted account required. The default adapters talk to any
+   OpenAI-compatible local server (Whisper, Ollama/llama.cpp/vLLM, Piper), and
+   an optional hosted OpenAI mode provides premium STT/LLM/TTS quality.
 6. The same pipeline can later be attached to telephony (SIP/WebRTC) through a
    transport trait; the prototype runs on local audio devices.
 
@@ -137,6 +138,15 @@ Non-goals for the first prototype:
 - [x] `cargo run -p danphe-cli -- selftest` passes
 - [x] Final commit and push to `origin/main`
 
+### M6 — Premium hosted OpenAI mode
+- [x] `config/openai.toml` with balanced `gpt-4o-mini-transcribe`,
+  `gpt-4.1-mini`, and `gpt-4o-mini-tts` models
+- [x] `${ENV_VAR}` expansion for API keys so secrets stay out of tracked files
+- [x] Optional STT `language` and `prompt` hints for English/Nepali calls
+- [x] Ignored `config/openai.local.toml` override for a local key
+- [x] README and architecture notes for the hosted mode
+- [x] Verification suite and selftest after the change
+
 ---
 
 ## 5. Verification checklist
@@ -175,6 +185,7 @@ Acceptance criteria:
 | 4 | Providers | `471fec1` | complete |
 | 5 | CLI app | `19bc2a1` | complete |
 | 6 | Docs and verification | `5892fa7` | complete |
+| 7 | Hosted OpenAI mode | — | uncommitted |
 
 ---
 

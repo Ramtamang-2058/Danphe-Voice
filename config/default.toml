@@ -2,6 +2,7 @@
 # The default providers are deterministic mocks so the app runs without any
 # network services or model downloads. Uncomment a provider block to use a
 # local OpenAI-compatible server, whisper.cpp, or Piper.
+# For the premium hosted OpenAI setup, use config/openai.toml instead.
 
 [agent]
 name = "Danphe Front Desk"
